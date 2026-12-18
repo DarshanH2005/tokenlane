@@ -22,3 +22,5 @@ api.test.ts runs an isolated in-memory HTTP workflow with simulated OpenAI and R
 
 Optional demo.mjs exercises Chrome locally. Start the app without credentials, install Playwright ffmpeg with npx playwright install ffmpeg and run node demo.mjs. It overwrites the screenshots and recording and verifies reload, PNG response, narrow viewport and manual fallback.
 Run node smoke.mjs http://127.0.0.1:8787 --test-lead against a local Worker with the schema installed. It writes a sample report, rejects a report containing an email, verifies the retrieval API, checks social tags and PNG dimensions, and confirms that a synthetic lead stays private. Use --test-lead only with outbound email disabled. Optional --ai requests one live extraction against the configured quota. The smoke test writes persistent sample records.
+
+email.test.ts runs with npm test. Three isolated cases check the Brevo recipient and link, no dispatch without configuration or quota, and honest results after provider rejection. All network calls in these tests are mocked.

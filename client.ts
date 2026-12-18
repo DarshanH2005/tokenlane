@@ -1,3 +1,5 @@
+const canMail =
+  !EDGE || !!document.querySelector('[name="mail-enabled"][content="true"]');
 declare const EDGE: boolean;
 declare const DEMO: boolean;
 import {
@@ -266,9 +268,9 @@ ${r.rows
   .join("")}
 ${
   id && !DEMO
-    ? `<form class="card" id="lead"><h2>${low ? "Get price drop alerts" : EDGE ? "Save your contact details" : "Email this report"}</h2><p>${EDGE ? "Email delivery is off. Copy the report link to keep it. " : ""}Contact details stay off the public report. Anyone with the link can view workload numbers.</p><label>Work email<input required type="email" name="email" maxlength="254"></label><details><summary>Company details (optional)</summary><div class="grid"><label>Company<input name="company" maxlength="80"></label><label>Role<input name="role" maxlength="80"></label><label>Monthly spend<select name="band"><option value="">Choose band</option><option>Under $1k</option><option>$1k–10k</option><option>Over $10k</option></select></label></div></details>
+    ? `<form class="card" id="lead"><h2>${low ? "Get price drop alerts" : !canMail ? "Save your contact details" : "Email this report"}</h2><p>${!canMail ? "Email delivery is off. Copy the report link to keep it. " : ""}Contact details stay off the public report. Anyone with the link can view workload numbers.</p><label>Work email<input required type="email" name="email" maxlength="254"></label><details><summary>Company details (optional)</summary><div class="grid"><label>Company<input name="company" maxlength="80"></label><label>Role<input name="role" maxlength="80"></label><label>Monthly spend<select name="band"><option value="">Choose band</option><option>Under $1k</option><option>$1k–10k</option><option>Over $10k</option></select></label></div></details>
 <label class="check"><input type="checkbox" name="alerts" ${low ? "checked" : ""}> Notify me when prices drop for my stack</label>${high ? '<label class="check"><input type="checkbox" name="call"> Request a call with Meterline</label>' : ""}
-<button class="primary">${EDGE ? "Save details" : "Save and email report"}</button><p role="status"></p></form>`
+<button class="primary">${!canMail ? "Save details" : "Save and email report"}</button><p role="status"></p></form>`
     : ""
 }`);
   $("#edit").onclick = () => {
@@ -296,6 +298,7 @@ ${
     try {
       const data = await api("lead", {
         ...Object.fromEntries(f),
+        ...(EDGE ? { deliver: canMail } : {}),
         id,
         alerts: f.has("alerts"),
         call: f.has("call"),

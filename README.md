@@ -10,7 +10,7 @@ Tokenlane helps engineers and founders compare monthly LLM bills across six prov
 
 ## Production on Cloudflare
 
-[Open Tokenlane](https://tokenlane.tokenlane.workers.dev) to use the Worker, D1 storage and Workers AI. The GitHub Pages link above is a browser-only fallback. Production reports contain public workload inputs. Anyone with the link can read those numbers. Email delivery is disabled. The contact form stores details in a separate table.
+[Open Tokenlane](https://tokenlane.tokenlane.workers.dev) to use the Worker, D1 storage and Workers AI. The GitHub Pages link above is a browser-only fallback. Production reports contain public workload inputs. Anyone with the link can read those numbers. Email delivery requires the sender secrets described below. The contact form stores details in a separate table.
 
 Use Node 24, npm ci and npx wrangler login. To provision a separate installation, create a database with npx wrangler d1 create tokenlane-db and replace the database identifier in wrangler.jsonc. Apply the schema with npx wrangler d1 execute tokenlane-db --remote --file schema.sql. Run npm run deploy to build the static files, generate the share-card font and upload the Worker. GitHub pushes publish only the Pages demo. Re-run npm run deploy after backend changes.
 
@@ -45,4 +45,11 @@ Without credentials the calculator works, saves links and records requests local
 See ARCHITECTURE.md for limits and TESTS.md for verification. Before submission confirm email delivery, mobile Lighthouse, hosted CI, evidence from real interviews, personal retrospective and multi-day history.
 The GitHub Pages demo runs entirely in the browser. URLs contain readable workload data. Server-only features (AI, database, dynamic previews and email) require the Worker or Node deployment.
 
+
+
+## Report email
+
+In the Worker settings store BREVO_API_KEY and EMAIL_FROM as secrets. EMAIL_FROM must be a verified bare sender address. The report page enables delivery automatically when both are present. A verified Resend configuration is also supported as an alternative. Never commit provider credentials.
+
+The Worker sends only the fixed report link and standard message to the address entered. D1 limits requests to six per IP per hour, three send attempts per recipient per UTC day and 90 total attempts per UTC day. Failures count towards the limit. The UI reports provider acceptance separately from saving the contact. The link remains available if delivery fails.
 

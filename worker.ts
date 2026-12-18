@@ -1,16 +1,15 @@
+import { configured, sendReport, type MailConfig } from "./email.ts";
 import type { D1Database } from "@cloudflare/workers-types";
 import { z } from "zod";
 import { lines, intake, report } from "./engine.ts";
 import { card } from "./card.ts";
 import prompt from "./prompt.txt";
-interface Env {
+interface Env extends MailConfig {
   DB: D1Database;
   ASSETS: { fetch: (request: Request) => Promise<Response> };
   AI: {
     run: (name: string, inputs: unknown) => Promise<{ response: unknown }>;
   };
-  RESEND_API_KEY?: string;
-  EMAIL_FROM?: string;
 }
 const field = z.string().max(80).optional();
 const contact = z.strictObject({
@@ -21,6 +20,7 @@ const contact = z.strictObject({
   band: field,
   call: z.boolean(),
   alerts: z.boolean(),
+  deliver: z.boolean().optional(),
 });
 const fail = (error: string, status = 400) =>
   Response.json({ error }, { status });
@@ -124,7 +124,7 @@ async function serve(req: Request, env: Env) {
     }
     const lead = contact.safeParse(body);
     if (!lead.success) return fail("Check your email and report.");
-    const { id, email, ...details } = lead.data;
+    const { id, email, deliver, ...details } = lead.data;
     if (!(await sql("SELECT id FROM reports WHERE id=?", id).first()))
       return fail("Report unavailable.", 404);
     await sql(
@@ -133,27 +133,8 @@ async function serve(req: Request, env: Env) {
       email,
       JSON.stringify(details),
     ).run();
-    let sent = false;
-    if (env.RESEND_API_KEY && env.EMAIL_FROM) {
-      try {
-        sent = (
-          await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            signal: AbortSignal.timeout(8000),
-            headers: {
-              Authorization: "Bearer " + env.RESEND_API_KEY,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              from: env.EMAIL_FROM,
-              to: [email],
-              subject: "Your Tokenlane report",
-              text: "View your estimate at " + origin + "/r/" + id,
-            }),
-          })
-        ).ok;
-      } catch {}
-    }
+    const sent =
+      deliver === true && (await sendReport(env, id, email, reserve));
     return Response.json({ sent });
   }
   const match = pathname.match(/^\/(api\/reports|r|card)\/([0-9a-f-]{36})$/);
@@ -175,7 +156,7 @@ async function serve(req: Request, env: Env) {
   return new Response(
     html.replace(
       "</head>",
-      `<meta name="robots" content="noindex"><meta property="og:type" content="website"><meta property="og:url" content="${origin}/r/${id}"><meta property="og:title" content="${title}"><meta property="og:image" content="${img}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:image" content="${img}"></head>`,
+      `<meta name="mail-enabled" content="${configured(env)}"><meta name="robots" content="noindex"><meta property="og:type" content="website"><meta property="og:url" content="${origin}/r/${id}"><meta property="og:title" content="${title}"><meta property="og:image" content="${img}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:image" content="${img}"></head>`,
     ),
     {
       headers: {
