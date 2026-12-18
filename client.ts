@@ -179,9 +179,10 @@ ${ai ? `<section class="card"><h2>Describe your workload</h2><p>Include models, 
     form();
     $("#add").scrollIntoView();
   };
-  main.querySelectorAll<HTMLButtonElement>("[data-copy],[data-remove]").forEach(
-    (b) =>
-      void (b.onclick = () => {
+  main
+    .querySelectorAll<HTMLButtonElement>("[data-copy],[data-remove]")
+    .forEach((b) => {
+      b.onclick = () => {
         if (b.dataset.copy) {
           const i = Number(b.dataset.copy);
           flags[ls.length] = [...(flags[i] || [])];
@@ -193,35 +194,34 @@ ${ai ? `<section class="card"><h2>Describe your workload</h2><p>Include models, 
         }
         save();
         form();
-      }),
-  );
+      };
+    });
   main
     .querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-k]")
-    .forEach(
-      (el) =>
-        void (el.oninput = () => {
-          const i = Number(el.dataset.i),
-            k = el.dataset.k!,
-            l = ls[i];
-          flags[i] =
-            flags[i]?.filter(
-              (f) => f !== k && !(k === "provider" && f === "model"),
-            ) || [];
-          el.parentElement?.querySelector("em")?.remove();
-          if (k === "provider") {
-            l.model = models.find((m) => m.provider === el.value)!.name;
-            save();
-            form();
-            return;
-          }
-          Object.assign(l, {
-            [k]: el.tagName === "SELECT" ? el.value : Number(el.value),
-          });
-          if (el.type === "range")
-            el.previousElementSibling!.textContent = el.value + "%";
+    .forEach((el) => {
+      el.oninput = () => {
+        const i = Number(el.dataset.i),
+          k = el.dataset.k!,
+          l = ls[i];
+        flags[i] =
+          flags[i]?.filter(
+            (f) => f !== k && !(k === "provider" && f === "model"),
+          ) || [];
+        el.parentElement?.querySelector("em")?.remove();
+        if (k === "provider") {
+          l.model = models.find((m) => m.provider === el.value)!.name;
           save();
-        }),
-    );
+          form();
+          return;
+        }
+        Object.assign(l, {
+          [k]: el.tagName === "SELECT" ? el.value : Number(el.value),
+        });
+        if (el.type === "range")
+          el.previousElementSibling!.textContent = el.value + "%";
+        save();
+      };
+    });
   main.querySelector("form")!.onsubmit = async (e) => {
     e.preventDefault();
     const b = $("main .primary") as HTMLButtonElement;
