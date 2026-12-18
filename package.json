@@ -7,8 +7,10 @@
     "test": "node --test tests.ts api.test.ts",
     "build": "node build.mjs",
     "start": "node server.ts",
-    "check": "tsc",
-    "lint": "biome lint --diagnostic-level=error engine.ts tests.ts api.test.ts client.ts server.ts catalog.ts"
+    "check": "node card-build.mjs && tsc",
+    "lint": "biome lint --diagnostic-level=error engine.ts tests.ts api.test.ts client.ts server.ts catalog.ts worker.ts card.ts",
+    "edge": "node card-build.mjs && node build.mjs --edge",
+    "deploy": "npm run edge && wrangler deploy"
   },
   "keywords": [],
   "author": "",
@@ -23,11 +25,13 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.176.0"
   }
 }

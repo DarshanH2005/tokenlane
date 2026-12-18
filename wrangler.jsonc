@@ -1,0 +1,21 @@
+{
+  "name": "tokenlane",
+  "main": "worker.ts",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tokenlane-db",
+      "database_id": "ed4e56f8-bbc0-46f5-94c7-5f43e6842b0c"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  }
+}

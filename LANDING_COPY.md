@@ -8,7 +8,7 @@ Compare models, caching and batch pricing across six providers.
 
 ## FAQ
 
-**Is my data stored?** Workload entries persist in your browser. Calculating saves structured usage on the server for sharing. Contact details are stored separately. Optional AI intake sends your description to OpenAI.
+**Is my data stored?** Workload entries persist in your browser. Calculating saves structured usage on the server for sharing. Contact details are stored separately. Optional AI intake sends your description to Cloudflare Workers AI on the hosted version.
 
 **How accurate is this?** The estimate uses list prices and your averages. Cache hit rates, output lengths, retries and contract terms can change your invoice.
 

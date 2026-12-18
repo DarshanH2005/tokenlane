@@ -1,3 +1,4 @@
+declare const EDGE: boolean;
 declare const DEMO: boolean;
 import {
   createIcons,
@@ -131,7 +132,7 @@ function form(message = "") {
   paint(`<div class="hero">${art}<div class="tag">LLM cost optimizer</div><h1>Find your LLM savings.</h1><p>Compare models, caching and batch pricing across six providers.</p></div>
 <div class="row between"><div class="tabs"><button id="manual" class="${ai ? "" : "active"}">${icon("sliders-horizontal")} Manual entry</button><button id="ai" class="${ai ? "active" : ""}">${icon("sparkles")} Describe with AI</button></div><button class="link" id="reset">${icon("rotate-ccw")} Reset</button></div>
 <p role="status" class="warn"></p>
-${ai ? `<section class="card"><h2>Describe your workload</h2><p>Include models, volumes and typical prompts. Exclude private data. OpenAI processes the text and the draft replaces your entries after extraction.</p><textarea maxlength="1200" aria-label="Workload description" placeholder="We handle 40k support chats on GPT-6.2 Sol and tag 200k tickets overnight…"></textarea><button class="primary" id="parse">${icon("sparkles")} Fill in workloads</button></section>` : `<form>${ls.map(card).join("")}<div class="row between bottom"><button type="button" id="add" ${ls.length === 8 ? "disabled" : ""}>${icon("plus")} Add workload</button><button class="primary">Calculate savings ${icon("arrow-right")}</button></div><p class="muted">Creates a report anyone with the link can view. No email required.</p></form>`}`);
+${ai ? `<section class="card"><h2>Describe your workload</h2><p>Include models, volumes and typical prompts. Exclude private data. ${EDGE ? "Cloudflare Workers AI" : "OpenAI"} processes the text and the draft replaces your entries after extraction.</p><textarea maxlength="1200" aria-label="Workload description" placeholder="We handle 40k support chats on GPT-6.2 Sol and tag 200k tickets overnight…"></textarea><button class="primary" id="parse">${icon("sparkles")} Fill in workloads</button></section>` : `<form>${ls.map(card).join("")}<div class="row between bottom"><button type="button" id="add" ${ls.length === 8 ? "disabled" : ""}>${icon("plus")} Add workload</button><button class="primary">Calculate savings ${icon("arrow-right")}</button></div><p class="muted">Creates a report anyone with the link can view. No email required.</p></form>`}`);
   $(".warn").textContent = message;
   $("#manual").onclick = () => {
     ai = false;
@@ -265,9 +266,9 @@ ${r.rows
   .join("")}
 ${
   id && !DEMO
-    ? `<form class="card" id="lead"><h2>${low ? "Get price drop alerts" : "Email this report"}</h2><p>Contact details stay off the public report. Anyone with the link can view workload numbers.</p><label>Work email<input required type="email" name="email" maxlength="254"></label><details><summary>Company details (optional)</summary><div class="grid"><label>Company<input name="company" maxlength="80"></label><label>Role<input name="role" maxlength="80"></label><label>Monthly spend<select name="band"><option value="">Choose band</option><option>Under $1k</option><option>$1k–10k</option><option>Over $10k</option></select></label></div></details>
+    ? `<form class="card" id="lead"><h2>${low ? "Get price drop alerts" : EDGE ? "Save your contact details" : "Email this report"}</h2><p>${EDGE ? "Email delivery is off. Copy the report link to keep it. " : ""}Contact details stay off the public report. Anyone with the link can view workload numbers.</p><label>Work email<input required type="email" name="email" maxlength="254"></label><details><summary>Company details (optional)</summary><div class="grid"><label>Company<input name="company" maxlength="80"></label><label>Role<input name="role" maxlength="80"></label><label>Monthly spend<select name="band"><option value="">Choose band</option><option>Under $1k</option><option>$1k–10k</option><option>Over $10k</option></select></label></div></details>
 <label class="check"><input type="checkbox" name="alerts" ${low ? "checked" : ""}> Notify me when prices drop for my stack</label>${high ? '<label class="check"><input type="checkbox" name="call"> Request a call with Meterline</label>' : ""}
-<button class="primary">Save and email report</button><p role="status"></p></form>`
+<button class="primary">${EDGE ? "Save details" : "Save and email report"}</button><p role="status"></p></form>`
     : ""
 }`);
   $("#edit").onclick = () => {

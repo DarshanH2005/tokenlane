@@ -121,3 +121,6 @@ The workload is sent separately as user input. Explicit units prevent confusion 
       ],
       "additionalProperties": false
     }
+## Cloudflare deployment
+
+The Worker appends the literal text " Return JSON matching this schema: " and the compact JSON serialization of the schema above to the system message. The user message contains only the trimmed input. Workers AI receives the same JSON schema as response_format.json_schema. The model is @cf/meta/llama-3.3-70b-instruct-fp8-fast with temperature 0 and a 1,600 token limit.
