@@ -6,3 +6,4 @@ public/font.woff2
 *.webm
 *.err
 records/
+dist/

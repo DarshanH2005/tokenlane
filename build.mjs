@@ -7,6 +7,21 @@ copyFileSync(
 await build({
   entryPoints: ["client.ts"],
   bundle: true,
+  define: { DEMO: JSON.stringify(process.argv.includes("--demo")) },
   minify: true,
   outfile: "public/app.js",
 });
+
+if (process.argv.includes("--demo")) {
+  const { readFileSync, writeFileSync,cpSync } = await import("node:fs");
+  cpSync("public","dist",{recursive:true}); writeFileSync(
+    "dist/index.html",
+    readFileSync("public/index.html", "utf8")
+      .replace('<base href="/">', '<base href="./">')
+      .replace(
+        "Tokenlane by Meterline",
+        "Portfolio demo · Reports stored in the link",
+      ),
+  );
+}
+

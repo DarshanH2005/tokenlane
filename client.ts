@@ -1,3 +1,4 @@
+declare const DEMO: boolean;
 import {
   createIcons,
   Plus,
@@ -136,10 +137,12 @@ ${ai ? `<section class="card"><h2>Describe your workload</h2><p>Include models, 
     ai = false;
     form();
   };
-  $("#ai").onclick = () => {
-    ai = true;
-    form();
-  };
+  if (DEMO) $("#ai").remove();
+  else
+    $("#ai").onclick = () => {
+      ai = true;
+      form();
+    };
   $("#reset").onclick = () => {
     ls = [{ ...sample }];
     flags = [];
@@ -228,6 +231,10 @@ ${ai ? `<section class="card"><h2>Describe your workload</h2><p>Include models, 
     b.disabled = true;
     const snapshot = structuredClone(ls);
     try {
+      if (DEMO) {
+        location.hash = "report=" + btoa(JSON.stringify(lines.parse(snapshot)));
+        return;
+      }
       const { id } = await api("reports", snapshot);
       if (b.isConnected) location.href = "/r/" + id;
     } catch {
@@ -243,7 +250,7 @@ function results(input: Line[], id: string) {
 <div class="hero">${art}<div class="tag">Cost report · ${input.length} workload${input.length > 1 ? "s" : ""}</div><h1>Save ${money(r.saved)} a month</h1><p>Potential savings including a 20% Meterline commitment.</p></div>
 <section class="card stats">${["Current / month", "Optimized / month", "Annual savings"].map((t, i) => `<div><small>${t}</small><b>${money([r.current, r.final, r.saved * 12][i])}</b></div>`).join("")}</section>
 ${low ? '<p class="note">Limited gains. Compare the savings with migration effort before changing your stack.</p>' : ""}
-${high && id ? '<section class="card cta"><h2>Explore committed capacity with Meterline</h2><p>Review volume and contract terms before budgeting for the discount.</p><a href="#lead">Request a call ↓</a></section>' : ""}
+${high && id && !DEMO ? '<section class="card cta"><h2>Explore committed capacity with Meterline</h2><p>Review volume and contract terms before budgeting for the discount.</p><a href="#lead">Request a call ↓</a></section>' : ""}
 <section class="card"><h2>Monthly savings by lever</h2><div class="chart">${["Model change", "Prompt caching", "Batch processing", "Routing", "Meterline commitment"].map((label, i) => `<div class="row between"><span>${label}</span><b>${money(r.levers[i])}</b></div><div class="bar"><div style="width:${Math.max(0, (r.levers[i] / r.saved) * 100)}%"></div></div>`).join("")}</div><p>Without a commitment, estimated spend is ${money(r.final / 0.8)} per month.</p><details><summary>Assumptions and calculation order</summary>${method}</details></section>
 ${r.rows
   .map(
@@ -257,7 +264,7 @@ ${r.rows
   )
   .join("")}
 ${
-  id
+  id && !DEMO
     ? `<form class="card" id="lead"><h2>${low ? "Get price drop alerts" : "Email this report"}</h2><p>Contact details stay off the public report. Anyone with the link can view workload numbers.</p><label>Work email<input required type="email" name="email" maxlength="254"></label><details><summary>Company details (optional)</summary><div class="grid"><label>Company<input name="company" maxlength="80"></label><label>Role<input name="role" maxlength="80"></label><label>Monthly spend<select name="band"><option value="">Choose band</option><option>Under $1k</option><option>$1k–10k</option><option>Over $10k</option></select></label></div></details>
 <label class="check"><input type="checkbox" name="alerts" ${low ? "checked" : ""}> Notify me when prices drop for my stack</label>${high ? '<label class="check"><input type="checkbox" name="call"> Request a call with Meterline</label>' : ""}
 <button class="primary">Save and email report</button><p role="status"></p></form>`
@@ -267,7 +274,7 @@ ${
     ls = input;
     flags = [];
     save();
-    location.href = "/";
+    location.href = DEMO ? location.pathname : "/";
   };
   if (!id) return;
   $("#share").onclick = async () => {
@@ -278,6 +285,7 @@ ${
       prompt("Copy report URL", location.href);
     }
   };
+  if (DEMO) return;
   document.querySelector<HTMLFormElement>("#lead")!.onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target as HTMLFormElement),
@@ -301,7 +309,20 @@ ${
   };
 }
 const id = location.pathname.split("/")[2];
-if (id)
+if (DEMO) {
+  const show = () => {
+    if (location.hash.startsWith("#report=")) {
+      try {
+        results(lines.parse(JSON.parse(atob(location.hash.slice(8)))), "demo");
+      } catch {
+        form("Invalid report link.");
+      }
+    } else form();
+    scrollTo(0, 0);
+  };
+  window.onhashchange = show;
+  show();
+} else if (id)
   fetch("/api/reports/" + id)
     .then((r) => r.json())
     .then((ls) => results(lines.parse(ls), id))

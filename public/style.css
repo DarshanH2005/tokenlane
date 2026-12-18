@@ -1,6 +1,6 @@
 @font-face {
   font-family: Manrope;
-  src: url(/font.woff2);
+  src: url(./font.woff2);
 }
 * {
   box-sizing: border-box;
@@ -406,3 +406,4 @@ textarea:focus-visible {
 input[type="range"] {
   height: 18px;
 }
+
