@@ -1,0 +1,6 @@
+node_modules
+.env*
+*.db*
+public/app.js
+public/font.woff2
+*.webm
