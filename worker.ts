@@ -1,7 +1,8 @@
+import { intakeInput, intakeSchema, reviewIntake } from "./intake.ts";
 import { configured, sendReport, type MailConfig } from "./email.ts";
 import type { D1Database } from "@cloudflare/workers-types";
 import { z } from "zod";
-import { lines, intake, report } from "./engine.ts";
+import { lines, report } from "./engine.ts";
 import { card } from "./card.ts";
 import prompt from "./prompt.txt";
 interface Env extends MailConfig {
@@ -85,7 +86,7 @@ async function serve(req: Request, env: Env) {
         return fail("Daily AI limit reached. Enter your numbers below.", 429);
       let timeout: ReturnType<typeof setTimeout> | undefined;
       try {
-        const schema = z.toJSONSchema(intake);
+        const schema = intakeSchema(input.data.text);
         const result = await Promise.race([
           env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
             messages: [
@@ -96,7 +97,7 @@ async function serve(req: Request, env: Env) {
                   " Return JSON matching this schema: " +
                   JSON.stringify(schema),
               },
-              { role: "user", content: input.data.text },
+              { role: "user", content: intakeInput(input.data.text) },
             ],
             max_tokens: 1600,
             temperature: 0,
@@ -107,7 +108,8 @@ async function serve(req: Request, env: Env) {
           }),
         ]);
         return Response.json(
-          intake.parse(
+          reviewIntake(
+            input.data.text,
             typeof result.response === "string"
               ? JSON.parse(result.response)
               : result.response,

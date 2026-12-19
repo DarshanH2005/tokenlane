@@ -1,10 +1,11 @@
+import { intakeInput, intakeSchema, reviewIntake } from "./intake.ts";
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import sharp from "sharp";
 import { z } from "zod";
-import { intake, lines, report } from "./engine.ts";
+import { lines, report } from "./engine.ts";
 const app = express(),
   env = process.env,
   port = Number(env.PORT || 4173);
@@ -63,14 +64,14 @@ app.post("/api/:action", async (req, res) => {
           model: "gpt-6-luna",
           store: false,
           instructions: readFileSync("prompt.txt", "utf8"),
-          input: input.data,
+          input: intakeInput(input.data),
           max_output_tokens: 1800,
           text: {
             format: {
               type: "json_schema",
               name: "workloads",
               strict: true,
-              schema: z.toJSONSchema(intake),
+              schema: intakeSchema(input.data),
             },
           },
         }),
@@ -78,7 +79,8 @@ app.post("/api/:action", async (req, res) => {
       const data = await result.json();
       if (!result.ok || data.status !== "completed") throw Error();
       return res.json(
-        intake.parse(
+        reviewIntake(
+          input.data,
           JSON.parse(
             data.output.find((x: { type: string }) => x.type === "message")
               .content[0].text,

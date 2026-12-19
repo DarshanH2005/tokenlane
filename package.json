@@ -8,7 +8,7 @@
     "build": "node build.mjs",
     "start": "node server.ts",
     "check": "node card-build.mjs && tsc",
-    "lint": "biome lint --diagnostic-level=error engine.ts tests.ts api.test.ts client.ts server.ts catalog.ts worker.ts card.ts email.ts email.test.ts",
+    "lint": "biome lint --diagnostic-level=error engine.ts intake.ts tests.ts api.test.ts client.ts server.ts catalog.ts worker.ts card.ts email.ts email.test.ts",
     "edge": "node card-build.mjs && node build.mjs --edge",
     "deploy": "npm run edge && wrangler deploy"
   },

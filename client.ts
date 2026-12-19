@@ -15,7 +15,7 @@ import {
   Copy,
 } from "lucide";
 import { models } from "./catalog.ts";
-import { lines, report, tasks, quality, type Line } from "./engine.ts";
+import { intake, lines, report, tasks, quality, type Line } from "./engine.ts";
 const $ = (id: string) => document.querySelector(id) as HTMLElement;
 const main = $("main");
 const money = (n: number) =>
@@ -48,15 +48,15 @@ function modal(content: string) {
 }
 $("#prices").onclick = () =>
   modal(
-    "<h2>Model pricing</h2><p>USD per million tokens · input / output / cache read. Select a model for its source.</p>" +
+    "<h2>Model pricing</h2><p>USD per million tokens · input / output / cache read. Select a model for its source. Direct DeepSeek has two models. Its third listed option runs on Mistral.</p>" +
       models
         .map(
           (m) =>
-            `<p>${m.provider} · <a target="_blank" rel="noopener" href="${m.url}">${m.name}</a> — $${m.input} / $${m.output} / $${m.read}</p>`,
+            `<p>${m.host ?? m.provider} · <a target="_blank" rel="noopener" href="${m.url}">${m.name}</a> — $${m.input} / $${m.output} / ${m.minPrefix ? "$" + m.read : "no credit"}</p>`,
         )
         .join(""),
   );
-const method = `<p>We compare standard text rates against the cheapest eligible model after discounts. Task tiers are estimates. Run your own evals before switching. DeepSeek uses peak rates.</p><p>We price the selected model first. For identical prefixes of at least 4,096 tokens we assume nine reads per ten calls and charge writes on misses. Then we halve eligible delayed spend where supported. Groq only discounts cache reads outside batches. Elsewhere we assume cache hits persist in batches.</p><p>For flexible quality we also test keeping the original model and routing 20% to a lighter extractor. This pilot assumes one in five requests is a simple lookup. We exclude agents and strict frontier workloads. Only the cheaper plan counts.</p><p>Finally, we assume Meterline can discount the remaining bill by 20%. This hypothetical offer requires a commitment. Estimates exclude tools, storage, taxes and retries.</p>`;
+const method = `<p>We compare standard text rates against the cheapest eligible model after discounts. Task tiers are estimates. Run your own evals before switching. Direct DeepSeek uses peak rates. The separately labeled 1017 release uses Mistral hosting and pricing.</p><p>We price the selected model first. We assume nine hits per ten requests on an identical, warm prefix. Minimums are 1,024 tokens for OpenAI, 512 for Claude and 4,096 for Gemini 4. Flash-Lite receives no credit because explicit storage time is unknown. Eligible Mistral prefixes use full 64-token blocks. For Groq and DeepSeek we model the entered share as reusable when hits occur. Check actual hit counts before budgeting. Then we halve eligible delayed spend where supported. We exclude batch traffic from cache savings for Groq and Mistral. Elsewhere we assume cache hits persist in batches.</p><p>The optional pilot keeps 80% on the current model and routes 20% to a lower-cost model meeting the same task tier. We assume one in five requests is routine to limit migration risk. Both models must qualify. Agents and strict frontier tasks use the full comparison. A pilot replaces the full switch in the totals.</p><p>Finally, we assume Meterline can discount the remaining bill by 20%. This hypothetical offer requires a commitment. Estimates exclude tools, storage, taxes and retries.</p>`;
 $("#help").onclick = () => modal("<h2>How it works</h2>" + method);
 const art =
   '<svg aria-hidden="true" viewBox="0 0 360 160" fill="none">' +
@@ -106,10 +106,10 @@ function card(l: Line, i: number) {
     const v = k === "provider" ? provider : l[k],
       range = k === "prefix" || k === "batch";
     const attr = `data-i="${i}" data-k="${k}"`;
-    return `<label class="${wide ? "wide" : ""}">${title} ${flags[i]?.includes(k) ? "<em>Inferred</em>" : ""}${values ? `<select ${attr}>${options(values, String(v))}</select>` : range ? `<output>${v}%</output><input type="range" ${attr} value="${v}">` : `<input required type="number" min="1" max="${k === "requests" ? 1e9 : k === "input" ? 96000 : 16000}" ${attr} value="${v || ""}">`}</label>`;
+    return `<label class="${wide ? "wide" : ""}">${title} ${flags[i]?.includes(k === "provider" ? "model" : k) ? "<em>Inferred</em>" : ""}${values ? `<select ${attr}>${options(values, String(v))}</select>` : range ? `<output>${v}%</output><input type="range" ${attr} value="${v}">` : `<input required type="number" min="1" max="${k === "requests" ? 1e9 : k === "input" ? 96000 : 16000}" ${attr} value="${v || ""}">`}</label>`;
   }
   return `<section class="card"><div class="row"><span class="num">0${i + 1}</span><h2>Workload ${i + 1}</h2><button type="button" style="margin-left:auto" data-copy="${i}" aria-label="Duplicate workload ${i + 1}" ${ls.length === 8 ? "disabled" : ""}>${icon("copy")}</button>${ls.length > 1 ? `<button type="button" data-remove="${i}" aria-label="Remove workload ${i + 1}">${icon("trash-2")}</button>` : ""}</div><div class="grid">
-${field("provider", "Provider", [...new Set(models.map((m) => m.provider))], true)}
+${field("provider", "Provider / model family", [...new Set(models.map((m) => m.provider))], true)}
 ${field(
   "model",
   "Current model",
@@ -118,7 +118,7 @@ ${field(
 )}
 ${field("requests", "Requests / month")}${field("input", "Avg. input tokens / request")}${field("output", "Avg. output tokens / request")}
 ${field("task", "Task type", tasks, true)}${field("quality", "Quality requirement", quality, true)}</div>
-<div class="grid ranges">${field("prefix", "Repeated input prefix", undefined, true)}${field("batch", "Requests that can wait 24h", undefined, true)}</div></section>`;
+<div class="grid ranges">${field("prefix", "Repeated input prefix", undefined, true)}${field("batch", "Requests that can wait 24h", undefined, true)}</div><label class="check"><input type="checkbox" data-k="pilot" data-i="${i}" ${l.pilot ? "checked" : ""}> Limit model changes to a 20% routing pilot when eligible</label></section>`;
 }
 async function api(path: string, body: unknown) {
   const r = await fetch("/api/" + path, {
@@ -163,13 +163,15 @@ ${ai ? `<section class="card"><h2>Describe your workload</h2><p>Include models, 
       b.disabled = true;
       b.textContent = "Reading…";
       try {
-        const data = await api("intake", { text: description });
+        const data = intake.parse(await api("intake", { text: description }));
         if (!b.isConnected) return;
-        flags = data.lines.map((x: any) => x.inferred);
-        ls = data.lines.map(({ inferred, ...l }: any) => l);
+        flags = data.lines.map((x) => x.inferred);
+        ls = data.lines.map(({ inferred, ...l }) => l);
         save();
         ai = false;
-        form("Review the inferred fields before calculating.");
+        form(
+          "Review each job and monthly count. An inferred model is a pricing proxy. Confirm it before calculating.",
+        );
       } catch (e) {
         if (b.isConnected) {
           ai = false;
@@ -214,6 +216,11 @@ ${ai ? `<section class="card"><h2>Describe your workload</h2><p>Include models, 
             (f) => f !== k && !(k === "provider" && f === "model"),
           ) || [];
         el.parentElement?.querySelector("em")?.remove();
+        if (k === "model")
+          main
+            .querySelector('[data-k="provider"][data-i="' + i + '"]')
+            ?.parentElement?.querySelector("em")
+            ?.remove();
         if (k === "provider") {
           l.model = models.find((m) => m.provider === el.value)!.name;
           save();
@@ -221,7 +228,12 @@ ${ai ? `<section class="card"><h2>Describe your workload</h2><p>Include models, 
           return;
         }
         Object.assign(l, {
-          [k]: el.tagName === "SELECT" ? el.value : Number(el.value),
+          [k]:
+            el.type === "checkbox"
+              ? (el as HTMLInputElement).checked
+              : el.tagName === "SELECT"
+                ? el.value
+                : Number(el.value),
         });
         if (el.type === "range")
           el.previousElementSibling!.textContent = el.value + "%";
@@ -247,22 +259,22 @@ ${ai ? `<section class="card"><h2>Describe your workload</h2><p>Include models, 
 }
 function results(input: Line[], id: string) {
   const r = report(input),
-    low = r.saved < 50 || r.current - r.final / 0.8 < 0.01,
+    low = r.saved < 50 || r.current - r.net < 0.01,
     high = r.saved > 1000;
   paint(`<div class="row between bottom"><button id="edit">${icon("arrow-left")} Edit workloads</button>${id ? `<button id="share">${icon("link-2")} Copy report link</button>` : "Offline estimate · sharing unavailable"}</div>
-<div class="hero">${art}<div class="tag">Cost report · ${input.length} workload${input.length > 1 ? "s" : ""}</div><h1>Save ${money(r.saved)} a month</h1><p>Potential savings including a 20% Meterline commitment.</p></div>
+<div class="hero">${art}<div class="tag">Cost report · ${input.length} workload${input.length > 1 ? "s" : ""}</div><h1>${r.saved < 0.005 ? "No material savings found" : "Save " + money(r.saved) + " a month"}</h1><p>Potential savings including a 20% Meterline commitment.</p></div>
 <section class="card stats">${["Current / month", "Optimized / month", "Annual savings"].map((t, i) => `<div><small>${t}</small><b>${money([r.current, r.final, r.saved * 12][i])}</b></div>`).join("")}</section>
 ${low ? '<p class="note">Limited gains. Compare the savings with migration effort before changing your stack.</p>' : ""}
 ${high && id && !DEMO ? '<section class="card cta"><h2>Explore committed capacity with Meterline</h2><p>Review volume and contract terms before budgeting for the discount.</p><a href="#lead">Request a call ↓</a></section>' : ""}
-<section class="card"><h2>Monthly savings by lever</h2><div class="chart">${["Model change", "Prompt caching", "Batch processing", "Routing", "Meterline commitment"].map((label, i) => `<div class="row between"><span>${label}</span><b>${money(r.levers[i])}</b></div><div class="bar"><div style="width:${Math.max(0, (r.levers[i] / r.saved) * 100)}%"></div></div>`).join("")}</div><p>Without a commitment, estimated spend is ${money(r.final / 0.8)} per month.</p><details><summary>Assumptions and calculation order</summary>${method}</details></section>
+<section class="card"><h2>Monthly savings by lever</h2><div class="chart">${["Model change", "Prompt caching", "Batch processing", "Routing", "Meterline commitment"].map((label, i) => `<div class="row between"><span>${label}</span><b>${money(r.levers[i])}</b></div><div class="bar"><div style="width:${Math.min(100, (Math.abs(r.levers[i]) / Math.max(0.01, ...r.levers.map(Math.abs))) * 100)}%;background:${r.levers[i] < 0 ? "#5c697e" : "#e94c1d"}"></div></div>`).join("")}</div><p>Without a commitment, estimated spend is ${money(r.net)} per month.</p><details><summary>Assumptions and calculation order</summary>${method}</details></section>
 ${r.rows
   .map(
     (
       row,
       i,
-    ) => `<section class="card"><div class="tag">0${i + 1} · ${input[i].task}</div><h2>${row.start.model} → ${row.routed ? "80% current + 20% " + row.easy.model : row.target.model}</h2><p>${input[i].requests.toLocaleString()} requests · ${input[i].input} in / ${input[i].output} out · ${input[i].quality} · ${input[i].prefix}% repeated · ${input[i].batch}% delayed</p><h3>${money(row.start.base)} → ${money(row.final)} · Save ${money(row.saved)} / month</h3>
-<p>${row.below ? "No cheaper model meets your quality target. The current model falls below it, so these figures cover billing changes only." : row.routed ? "Routing simple lookups costs less than replacing all traffic." : "This model has the lowest estimated cost for your task and quality floor."}</p>
-<small>On your current stack alone, cache saves ${money(row.start.cache)}, then batch saves ${money(row.start.batch)}. Alternative routing savings on this stack is ${money(row.route)}.</small>
+    ) => `<section class="card"><div class="tag">0${i + 1} · ${input[i].task}</div><h2>${row.start.model} → ${row.below ? "Budget gap" : row.routed ? "80% current + 20% " + row.easy?.model : row.target.model}</h2><p>${input[i].requests.toLocaleString()} requests · ${input[i].input} in / ${input[i].output} out · ${input[i].quality} · ${input[i].prefix}% repeated · ${input[i].batch}% delayed</p><h3>${money(row.start.base)} → ${money(row.final)} · Save ${money(row.saved)} / month</h3>
+<p>${row.below ? "Your current model falls below the selected tier. The lowest qualifying plan costs " + money(row.target.total * 0.8) + "/month even with commitment. We hold the baseline unchanged and claim no savings." : row.routed ? "The pilot moves one in five requests to a cheaper model that meets your task tier." : input[i].pilot && row.pilotAllowed ? "No qualifying pilot reduces the bill. The current model stays in place." : "This model has the lowest estimated cost for your task and quality floor."}</p>
+<small>On your current stack alone, cache saves ${money(row.start.cache)}, then batch saves ${money(row.start.batch)}. ${row.route > 0 ? "A 20% pilot with " + row.easy?.model + " saves " + money(row.route) + " beyond these discounts. " + (row.routed ? "Included above." : "Alternative only.") : "No eligible routing savings."}</small>
 <h3 class="note">Top options before commitment</h3>${row.options.map((o) => `<div class="row option"><span>${o.provider} · ${o.model}</span><span>${["", "Basic · verify edge cases", "Balanced · test complex inputs", "Frontier · higher capability"][o.tier]}</span><b>${money(o.total)}/mo</b></div>`).join("")}</section>`,
   )
   .join("")}
