@@ -49,7 +49,10 @@ The GitHub Pages demo runs entirely in the browser. URLs contain readable worklo
 
 ## Report email
 
+The production Worker uses Brevo for transactional report links. Its free plan supports a verified individual sender without buying a domain. This differs from the providers named in the brief. See [the provider comparison and trade-offs](ARCHITECTURE.md#why-brevo-for-report-email). The local Express server retains the original Resend integration.
+
 In the Worker settings store BREVO_API_KEY and EMAIL_FROM as secrets. EMAIL_FROM must be a verified bare sender address. The report page enables delivery automatically when both are present. A verified Resend configuration is also supported as an alternative. Never commit provider credentials.
 
 The Worker sends only the fixed report link and standard message to the address entered. D1 limits requests to six per IP per hour, three send attempts per recipient per UTC day and 90 total attempts per UTC day. Failures count towards the limit. The UI reports provider acceptance separately from saving the contact. The link remains available if delivery fails.
+
 
