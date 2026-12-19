@@ -19,3 +19,5 @@ Deployment update (2026-12-18) — Published the Pages fallback and the producti
 **Stuck on:** Production email was disabled at the time of this check. The automated tests simulate provider responses.
 **Tomorrow:** Verify delivery to a controlled inbox and confirm that the link opens the intended report.
 
+
+**Delivery verification (2026-12-19)** The first live test saved the report but failed before Brevo received a request. A minimal local Workers test reproduced the unsupported redirect mode. Switched to manual redirect handling and kept the non-2xx rejection check so the API key is never forwarded to a redirect target. The production retry reached the test Gmail inbox. The email button opened the matching report over HTTPS.

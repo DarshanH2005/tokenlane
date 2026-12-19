@@ -11,6 +11,7 @@ test("Brevo receives a fixed report link and a single recipient", async (t) => {
   let request: any;
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     request = {
+      redirect: init.redirect,
       url,
       body: JSON.parse(String(init.body)),
       headers: init.headers,
@@ -18,6 +19,7 @@ test("Brevo receives a fixed report link and a single recipient", async (t) => {
     return Response.json({ messageId: "accepted" });
   });
   assert.equal(await sendReport(settings, id, to, async () => true), true);
+  assert.equal(request.redirect, "manual");
   assert.equal(request.url, "https://api.brevo.com/v3/smtp/email");
   assert.deepEqual(request.body.to, [{ email: to }]);
   assert.ok(

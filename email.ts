@@ -12,6 +12,7 @@ export async function sendReport(
   id: string,
   email: string,
   reserve: Reserve,
+  reportFailure: (reason: string) => void = () => {},
 ) {
   if (!configured(env)) return false;
   const now = Math.floor(Date.now() / 1000),
@@ -50,7 +51,8 @@ export async function sendReport(
       {
         method: "POST",
         headers,
-        redirect: "error",
+        // Workers supports manual redirects. A 3xx is rejected by the response check below.
+        redirect: "manual",
         signal: AbortSignal.timeout(8000),
         body: JSON.stringify(
           env.BREVO_API_KEY
@@ -65,10 +67,59 @@ export async function sendReport(
         ),
       },
     );
-    if (!r.ok) return false;
+    if (!r.ok) {
+      const failure = (await r.json().catch(() => null)) as {
+        code?: string;
+        message?: string;
+      } | null;
+      const code =
+        [
+          "unauthorized",
+          "permission_denied",
+          "invalid_parameter",
+          "missing_parameter",
+          "not_enough_credits",
+          "access_denied",
+          "forbidden",
+          "authentication_error",
+          "invalid_credentials",
+          "not_acceptable",
+          "account_under_validation",
+          "account_suspended",
+          "invalid_request",
+        ].find((c) => c === failure?.code) ?? "other";
+      const category =
+        [
+          "unrecognised IP",
+          "IP address",
+          "not found",
+          "activation",
+          "not activated",
+          "not active",
+          "not enabled",
+          "suspended",
+          "permission",
+          "scope",
+          "sender",
+          "authoriz",
+          "account",
+          "API key",
+        ].find((c) =>
+          failure?.message?.toLowerCase().includes(c.toLowerCase()),
+        ) ?? "unknown";
+      reportFailure([r.status, code, category].join("-"));
+      return false;
+    }
     const ack = (await r.json()) as { messageId?: string; id?: string };
-    return !!(env.BREVO_API_KEY ? ack.messageId : ack.id);
-  } catch {
+    const accepted = !!(env.BREVO_API_KEY ? ack.messageId : ack.id);
+    if (!accepted) reportFailure("unexpected-response");
+    return accepted;
+  } catch (error) {
+    reportFailure(
+      error instanceof Error && error.name === "TimeoutError"
+        ? "timeout"
+        : "transport",
+    );
     return false;
   }
 }

@@ -42,7 +42,7 @@ Without credentials the calculator works, saves links and records requests local
 4. Separate the commitment from technical savings so buyers can evaluate the contract.
 5. Store contact data separately from public workload lines to keep shared URLs free of personal fields.
 
-See ARCHITECTURE.md for limits and TESTS.md for verification. Before submission confirm email delivery, mobile Lighthouse, hosted CI, evidence from real interviews, personal retrospective and multi-day history.
+See ARCHITECTURE.md for limits and TESTS.md for verification. Before submission confirm mobile Lighthouse, hosted CI, evidence from real interviews, personal retrospective and multi-day history.
 The GitHub Pages demo runs entirely in the browser. URLs contain readable workload data. Server-only features (AI, database, dynamic previews and email) require the Worker or Node deployment.
 
 
@@ -51,8 +51,9 @@ The GitHub Pages demo runs entirely in the browser. URLs contain readable worklo
 
 The production Worker uses Brevo for transactional report links. Its free plan supports a verified individual sender without buying a domain. This differs from the providers named in the brief. See [the provider comparison and trade-offs](ARCHITECTURE.md#why-brevo-for-report-email). The local Express server retains the original Resend integration.
 
-In the Worker settings store BREVO_API_KEY and EMAIL_FROM as secrets. EMAIL_FROM must be a verified bare sender address. The report page enables delivery automatically when both are present. A verified Resend configuration is also supported as an alternative. Never commit provider credentials.
+Production delivery was verified on 2026-12-19 through a Gmail inbox and a working report link. For a fresh deployment, in the Worker settings store BREVO_API_KEY and EMAIL_FROM as secrets. EMAIL_FROM must be a verified bare sender address. The report page enables delivery automatically when both are present. A verified Resend configuration is also supported as an alternative. Never commit provider credentials.
 
 The Worker sends only the fixed report link and standard message to the address entered. D1 limits requests to six per IP per hour, three send attempts per recipient per UTC day and 90 total attempts per UTC day. Failures count towards the limit. The UI reports provider acceptance separately from saving the contact. The link remains available if delivery fails.
+
 
 

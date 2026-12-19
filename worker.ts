@@ -133,8 +133,18 @@ async function serve(req: Request, env: Env) {
       email,
       JSON.stringify(details),
     ).run();
+    let failure = "";
     const sent =
-      deliver === true && (await sendReport(env, id, email, reserve));
+      deliver === true &&
+      (await sendReport(env, id, email, reserve, (reason) => {
+        failure = reason;
+      }));
+    if (failure)
+      await reserve(
+        "delivery-failure/" + hour + "/" + failure,
+        90,
+        (hour + 24) * 3600,
+      ).catch(() => null);
     return Response.json({ sent });
   }
   const match = pathname.match(/^\/(api\/reports|r|card)\/([0-9a-f-]{36})$/);
