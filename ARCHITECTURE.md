@@ -43,3 +43,11 @@ Atomic SQLite upserts limit leads and intake separately to six attempts per IP p
 
 At 10,000 reports/day move quotas to shared atomic counters, archive expired IP windows, store versioned price snapshots and reports in Postgres, queue email with idempotency keys and cache PNGs by report and catalog version. Add retention controls and a deletion mechanism before collecting production leads.
 
+
+## Intake and cost calculations
+
+Both servers pass volume mentions alongside the description. The response schema requires at least one line per detected volume and at most eight lines. The review step validates the result again, adds missing inference flags and checks interactive chat timing. See [prompt history](PROMPTS.md) for a live failure and the remaining ambiguity.
+
+The engine prices each candidate independently and ranks qualifying models by monthly cost after cache and batch adjustments. Groq and Mistral price delayed traffic separately. Other providers apply batch to remaining spend. See [pricing assumptions](PRICING_SOURCES.md).
+
+A pilot keeps 80% of current traffic and assigns 20% to the lowest-cost qualifying alternative with an input rate up to $0.30 per million. Both sides must meet the same task floor. Agents and frontier requirements exclude pilots. The engine credits only a positive difference and never adds a full migration to the pilot. The assumed 20% commitment discount applies once. When the current model misses the floor and even the cheapest eligible committed option exceeds the original budget, the report flags the shortfall and credits zero savings.

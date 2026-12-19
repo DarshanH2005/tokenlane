@@ -1,6 +1,6 @@
 # Build log
 
-Session record from Codex. Confirm the release date before assigning the official day number. Elapsed tool time excludes candidate effort.
+Day numbers count documented work sessions. The assignment notice was dated December 15 and the deadline is December 21. Only December 18 and 19 have verified activity here. Earlier dates and hours require candidate records.
 
 ## Day 1 — 2026-12-18
 **Hours worked:** Candidate time unconfirmed
@@ -10,14 +10,15 @@ Session record from Codex. Confirm the release date before assigning the officia
 **Tomorrow:** Verify provider integrations and compare one report against an actual invoice.
 
 
-Deployment update (2026-12-18) — Published the Pages fallback and the production Worker on the Free plan. Installed the D1 schema and tested the deployed report, PNG, private lead storage and Workers AI extraction. The first HTTPS check failed while the new subdomain provisioned, then passed. Removed the test lead. Email delivery remains unconfigured.
+Deployment update (2026-12-18) — Published the Pages fallback and the production Worker on the Free plan. Installed the D1 schema and tested the deployed report, PNG, private lead storage and Workers AI extraction. The first HTTPS check failed while the new subdomain provisioned, then passed. Removed the test lead. Email was still pending at the end of this session.
 
 ## Day 2 — 2026-12-19
 **Hours worked:** Candidate time unconfirmed
-**Shipped today:** Documented Brevo as the production email provider and updated the system diagram to reflect the deployed Worker and D1 database.
-**Learned:** A free test sender can still prevent reviewers from receiving reports. Brevo supports an individual sender without a custom domain, with the trade-off that it may rewrite the sender address. The provider comparison is in ARCHITECTURE.md.
-**Stuck on:** Production email was disabled at the time of this check. The automated tests simulate provider responses.
-**Tomorrow:** Verify delivery to a controlled inbox and confirm that the link opens the intended report.
 
+**Shipped today:** Connected Brevo, verified the Gmail report link and redeployed the Worker. Fixed incomplete intake, proxy flags, schedule leakage, task-specific quality filtering and budget handling. Updated the catalog, documentation, screenshots and recording. All 26 tests passed.
 
-**Delivery verification (2026-12-19)** The first live test saved the report but failed before Brevo received a request. A minimal local Workers test reproduced the unsupported redirect mode. Switched to manual redirect handling and kept the non-2xx rejection check so the API key is never forwarded to a redirect target. The production retry reached the test Gmail inbox. The email button opened the matching report over HTTPS.
+**Learned:** The first revised prompt recovered the second job but applied the overnight schedule to live chats. Checking individual fields exposed a pricing error that counting lines alone missed.
+
+**Stuck on:** The first Brevo attempt stopped before reaching the provider. A local Worker reproduced the unsupported redirect mode. Manual redirect handling with rejection of non-success responses fixed delivery without forwarding credentials.
+
+**Tomorrow:** Prioritize buyer interviews, compare a report with a real bill and review the provisional retrospective against personal notes.

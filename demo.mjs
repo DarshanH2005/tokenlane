@@ -6,29 +6,55 @@ const p = await b.newPage({
   viewport: size,
   recordVideo: { dir: "records", size },
 });
-p.setDefaultTimeout(5000);
+p.setDefaultTimeout(20000);
 p.on("pageerror", console.error);
-await p.goto("http://localhost:4173");
+await p.goto(
+  process.env.DEMO_URL || "https://tokenlane.tokenlane.workers.dev/",
+);
 await p.waitForSelector("#add");
 await p.evaluate(() => document.fonts.ready);
 const shot = (name) =>
   p.screenshot({ path: "docs/" + name + ".png", fullPage: true });
 await shot("entry");
 await p.waitForTimeout(1600);
-await p.selectOption("[data-k=model]", "GPT-6.3 Astra");
-await p.fill("[data-k=input]", "12000");
-await p.locator("[data-k=prefix]").fill("60");
-await p.waitForTimeout(1300);
-await p.click("#add");
-await p
-  .locator("[data-k=task]")
-  .last()
-  .selectOption("Classification / extraction");
+await p.click("#ai");
+await p.fill(
+  "textarea",
+  "We run a support bot on GPT-4-class models, about 40k chats a month, long system prompt, and a nightly job that tags 200k tickets.",
+);
+await p.waitForTimeout(1500);
+await p.click("#parse");
+await p.waitForSelector('[data-i="1"][data-k="model"]');
+assert.deepEqual(
+  await p
+    .locator("[data-k=requests]")
+    .evaluateAll((xs) => xs.map((x) => x.value)),
+  ["40000", "200000"],
+);
+assert.deepEqual(
+  await p.locator("[data-k=batch]").evaluateAll((xs) => xs.map((x) => x.value)),
+  ["0", "100"],
+);
+assert.equal(await p.locator("label:has([data-k=model]) em").count(), 2);
+await shot("review");
 await p.waitForTimeout(1400);
+await p.locator("[data-k=model]").first().selectOption("GPT-6.3 Astra");
+await p.locator("[data-k=input]").first().fill("12000");
+await p.locator("[data-k=prefix]").first().fill("60");
+await p.waitForTimeout(1300);
+await p.locator("[data-k=pilot]").last().check();
 await p.reload();
+await p.waitForSelector("#add");
 assert.equal(await p.locator("[data-k=model]").count(), 2);
+assert.ok(await p.locator("[data-k=pilot]").last().isChecked());
+await p.locator("[data-k=pilot]").last().scrollIntoViewIfNeeded();
+await p.waitForTimeout(1500);
 await p.click("main .primary");
 await p.waitForSelector("#share");
+console.log("Saved", p.url());
+await p.reload();
+await p.waitForSelector("#share");
+assert.ok((await p.locator("main").innerText()).includes("80% current"));
 await shot("report");
 await p.waitForTimeout(2400);
 await p.locator(".chart").scrollIntoViewIfNeeded();
@@ -46,11 +72,6 @@ assert.equal(
 await p.setViewportSize({ width: 390, height: 844 });
 await shot("mobile");
 assert(await p.evaluate(() => document.documentElement.scrollWidth <= 390));
-await p.click("#edit");
-await p.click("#ai");
-await p.fill("textarea", "10000 monthly chats");
-await p.click("#parse");
-await p.waitForSelector("#manual.active");
 await p.close();
 await p.video().saveAs("docs/demo.webm");
 await b.close();

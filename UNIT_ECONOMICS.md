@@ -20,3 +20,6 @@ At five bookings per hundred reports, break-even close rate is $2,100 divided by
 ## Eighteen months
 
 Seventeen active contracts produce $1.02 million ARR. With one loss, sign eighteen contracts from ninety bookings and 1,800 reports. That means averaging 100 reports per month. If the first six months produce only 300 reports combined, the remaining twelve need 125 each. The gateway channel counts only incremental new committed customers. Exclude existing contracts and validate actual supplier margin before scaling.
+## Sensitivity to supplier costs
+
+At $4,500 in monthly supplier costs, contribution drops to $250 and acquisition payback stretches to 8.4 months. A full year leaves only $900 after acquisition. If the customer can cancel at month six and supplier obligations end immediately, the account loses $600 after acquisition. Any remaining capacity obligation increases that loss. Before offering a discount, compare the buyer’s cancellation rights with the supplier’s minimum term and test whether the lowest recent month of demand would still cover the commitment.

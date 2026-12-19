@@ -1,0 +1,12 @@
+{
+  "fetchTime": "2026-12-19T13:26:46.984Z",
+  "url": "https://tokenlane.tokenlane.workers.dev/",
+  "lighthouseVersion": "13.9.1",
+  "formFactor": "mobile",
+  "scores": {
+    "Performance": 96,
+    "Accessibility": 100,
+    "Best Practices": 96
+  },
+  "warnings": []
+}
