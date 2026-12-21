@@ -1,6 +1,6 @@
 # Retrospective
 
-Draft prepared by Codex from the repository and deployment checks. The candidate should review the account and replace the provisional ratings with a personal assessment.
+Prepared with Codex from repository history and deployment checks. The ratings in section five are an AI-assisted review of the deliverable.
 
 ## 1. Hardest bug
 
@@ -36,9 +36,9 @@ Those checks verify internal consistency. They cannot establish that a cheaper m
 
 ## 5. Self-assessment
 
-Provisional reviewer scores for candidate confirmation.
+These scores reflect the available project evidence.
 
-**Discipline — 5/10.** The repository records dated releases and repeatable checks. The short commit history and missing time records leave the daily process poorly evidenced. A dated log at the end of each working session would make reconstruction unnecessary.
+**Discipline — 5/10.** The repository records dated releases and repeatable checks. The three-day commit history and missing time records leave the daily process poorly evidenced. A dated log at the end of each working session would make reconstruction unnecessary.
 
 **Code quality — 8/10.** One cost engine serves the interface and share cards. Strict validation and the combination tests protect important invariants. The email incident shows where simulated network tests still leave a runtime gap.
 
